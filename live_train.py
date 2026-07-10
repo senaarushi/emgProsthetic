@@ -39,6 +39,7 @@ from live_common import (
     REPLAY_MAX,
 )
 
+<<<<<<< HEAD
 # ====== CLI ARGS =============================================================
 _arg_parser = argparse.ArgumentParser(description="Live EMG training session")
 _arg_parser.add_argument(
@@ -60,6 +61,16 @@ CAMERA_INDEX = 0
 HSV_DEFAULT_LO = (35, 39, 35)
 HSV_DEFAULT_HI = (90, 255, 255)
 MIN_BLOB_AREA = 58
+=======
+# ====== SETTINGS  ===========================================================
+SERIAL_PORT = "/dev/cu.usbserial-0001"
+SERIAL_BAUD = 921600
+CAMERA_INDEX = 1
+
+HSV_DEFAULT_LO = (35, 30, 25)
+HSV_DEFAULT_HI = (90, 255, 255)
+MIN_BLOB_AREA = 100
+>>>>>>> e5cb59fad73da2a7865449541588e239160419ba
 
 POSITION_WEIGHT = 1.0
 LENGTH_WEIGHT = 2.0
@@ -86,8 +97,13 @@ SERVO_SLEW_DEFAULT   = 0    # max deg change per command. 0 = disabled.
 os.makedirs("logs/liveTrain", exist_ok=True)
 os.makedirs("models", exist_ok=True)
 session_time = datetime.now().strftime("%Y%m%d_%H%M%S")
+<<<<<<< HEAD
 log_path = f"logs/liveTrain/live_train_{SUBJECT}_{session_time}.csv"
 raw_log_path = f"logs/liveTrain/live_train_{SUBJECT}_{session_time}_emg_raw.csv"
+=======
+log_path = f"logs/liveTrain/live_train_{session_time}.csv"
+raw_log_path = f"logs/liveTrain/live_train_{session_time}_emg_raw.csv"
+>>>>>>> e5cb59fad73da2a7865449541588e239160419ba
 
 # ====== SHARED STATE ========================================================
 emg_buf = deque(maxlen=EMG_WINDOW)   # (t, m1, m2, m3, grav_env, grav_raw)
@@ -132,6 +148,7 @@ raw_writer.writerow(["timestamp", "t_mono", "m1", "m2", "m3", "grav_raw", "grav_
 _raw_count = [0]
 
 
+<<<<<<< HEAD
 # Binary frame format from esp32_no_BLE.ino (14 bytes, little-endian):
 #   [0]     uint8   SYNC_BYTE (0xAA)
 #   [1:5]   uint32  seq
@@ -152,6 +169,8 @@ def _frame_checksum(frame_bytes):
     return chk
 
 
+=======
+>>>>>>> e5cb59fad73da2a7865449541588e239160419ba
 def emg_reader():
     rdbuf = bytearray()
     while not stop_flag.is_set():
@@ -160,6 +179,7 @@ def emg_reader():
             if not chunk:
                 continue
             rdbuf.extend(chunk)
+<<<<<<< HEAD
 
             while True:
                 # Resync: make sure rdbuf[0] is a sync byte before trying to parse.
@@ -188,6 +208,29 @@ def emg_reader():
                 del rdbuf[:FRAME_SIZE]
 
                 grav_raw = grav
+=======
+            while b'\n' in rdbuf:
+                line, _, rest = rdbuf.partition(b'\n')
+                rdbuf = bytearray(rest)
+                s = line.decode("ascii", errors="ignore").strip()
+                if not s:
+                    continue
+                if s.startswith("S,"):
+                    print(f"[esp32] {s[2:]}")
+                    continue
+                if not s.startswith("R,"):
+                    continue
+                parts = s[2:].split(",")
+                if len(parts) != 5:
+                    continue
+                try:
+                    grav_raw = int(parts[1])
+                    m1 = int(parts[2])
+                    m2 = int(parts[3])
+                    m3 = int(parts[4])
+                except ValueError:
+                    continue
+>>>>>>> e5cb59fad73da2a7865449541588e239160419ba
                 now = time.time()
                 _fs_times.append(now)
                 grav_env = grav_proc.push(grav_raw)
@@ -887,4 +930,8 @@ finally:
         ser.close()
     except Exception:
         pass
+<<<<<<< HEAD
     print("Stopped.")
+=======
+    print("Stopped.")
+>>>>>>> e5cb59fad73da2a7865449541588e239160419ba
