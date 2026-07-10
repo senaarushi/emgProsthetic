@@ -1,0 +1,152 @@
+{
+  "sample_rate_hz": 63.4635,
+  "window_size": 75,
+  "input_channels": [
+    "m1",
+    "m2",
+    "m3",
+    "grav_env"
+  ],
+  "prediction_horizon": {
+    "requested_ms": 100.0,
+    "samples": 6,
+    "actual_ms": 94.54253232172823
+  },
+  "grav_raw_filter_chain": {
+    "raw_adc_rate_hz": 2000.0,
+    "raw_adc_rate_note": "Confirmed from esp32_sensor.ino hardware timer (2000Hz / 500us period).",
+    "dc_removal": {
+      "method": "EMA high-pass (DC blocker)",
+      "alpha": 0.002,
+      "recursion": "m[n] = (1-alpha)*m[n-1] + alpha*x[n]; y[n] = x[n] - m[n]"
+    },
+    "bandpass_filter": {
+      "type": "Butterworth",
+      "order": 4,
+      "form": "SOS",
+      "low_hz": 20.0,
+      "high_hz_requested": 450.0,
+      "high_hz_effective": 450.0,
+      "clamped": false,
+      "clamp_reason": "450Hz upper cutoff exceeds Nyquist at the configured raw ADC rate; clamped to BANDPASS_NYQUIST_SAFETY * (raw_fs/2).",
+      "fs_hz": 2000.0,
+      "sos": [
+        [
+          0.058512708571376006,
+          0.11702541714275201,
+          0.058512708571376006,
+          1.0,
+          -0.23229445475416327,
+          0.0584632902836265
+        ],
+        [
+          1.0,
+          2.0,
+          1.0,
+          1.0,
+          -0.24489098121705158,
+          0.4773969314979959
+        ],
+        [
+          1.0,
+          -2.0,
+          1.0,
+          1.0,
+          -1.8805833029749925,
+          0.8848214006208994
+        ],
+        [
+          1.0,
+          -2.0,
+          1.0,
+          1.0,
+          -1.9516001944028154,
+          0.9555335061459913
+        ]
+      ],
+      "causal": true,
+      "applied_with": "scipy.signal.sosfilt (not sosfiltfilt)"
+    },
+    "rectify": "abs(x)",
+    "envelope_lowpass_filter": {
+      "type": "Butterworth",
+      "order": 4,
+      "form": "SOS",
+      "cutoff_hz": 6.0,
+      "fs_hz": 2000.0,
+      "sos": [
+        [
+          7.699098914706358e-09,
+          1.5398197829412716e-08,
+          7.699098914706358e-09,
+          1.0,
+          -1.965419503383591,
+          0.9657687175161379
+        ],
+        [
+          1.0,
+          2.0,
+          1.0,
+          1.0,
+          -1.9853245870936218,
+          0.9856773379451893
+        ]
+      ],
+      "causal": true,
+      "applied_with": "scipy.signal.sosfilt (not sosfiltfilt)"
+    }
+  },
+  "normalization": {
+    "method": "causal online EMA mean/var z-score",
+    "formula": "norm_raw(x) = (x - EMA_mean) / sqrt(EMA_var + eps)",
+    "alpha": 0.002,
+    "eps": 1e-08,
+    "channel_order": [
+      "m1",
+      "m2",
+      "m3",
+      "grav_env"
+    ],
+    "EMA_mean": [
+      33.75891434839068,
+      101.05979144687643,
+      155.84810883681072,
+      1382.5831008599246
+    ],
+    "EMA_var": [
+      25044.621499956535,
+      16154.05008128677,
+      33344.130997982895,
+      0.7568401586065754
+    ],
+    "note": "These are the running EMA stats after the normalizer saw all training data, in file order. Seed the on-device normalizer with these values at cold start, then keep updating online."
+  },
+  "label": {
+    "name": "angle_deg",
+    "unit": "degrees",
+    "range": [
+      0.0,
+      180.0
+    ],
+    "scaling_note": "Range scaling is baked into the model graph (sigmoid * range + min), so the TFLite model outputs degrees directly."
+  },
+  "model": {
+    "architecture": "TCN (causal dilated residual Conv1D blocks)",
+    "dtype": "float32",
+    "quantized": false,
+    "float32_verification": {
+      "input_dtype": "<class 'numpy.float32'>",
+      "output_dtype": "<class 'numpy.float32'>",
+      "input_shape": [
+        1,
+        75,
+        4
+      ],
+      "output_shape": [
+        1,
+        1
+      ],
+      "quantized_tensors": []
+    }
+  }
+}
